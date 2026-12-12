@@ -1,0 +1,17 @@
+Run these in Windows PowerShell after installing Android Platform Tools and enabling USB debugging:
+
+adb devices
+adb shell getprop ro.product.model
+adb shell getprop ro.product.device
+adb shell getprop ro.product.name
+adb shell getprop ro.product.board
+adb shell getprop ro.board.platform
+adb shell getprop ro.build.display.id
+adb shell getprop ro.build.version.incremental
+adb shell getprop ro.build.fingerprint
+adb shell getprop ro.build.version.security_patch
+adb shell uname -a
+adb shell "ls -1 /dev/block/by-name"
+
+Do not share IMEI, serial number, phone number, IMSI or account identifiers.
+These commands only read properties; they do not unlock or modify the device.
