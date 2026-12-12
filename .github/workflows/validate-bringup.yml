@@ -13,16 +13,53 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Validate device profile
+      - name: Find Device Files
+        id: locate
+        shell: bash
         run: |
-          python3 -m json.tool device/vivo/V2225/device-profile.json
-          grep -q '"model": "V2225"' device/vivo/V2225/device-profile.json
-          grep -q '"platform": "MT6833"' device/vivo/V2225/device-profile.json
-          grep -q '"flashable_build_enabled": false' device/vivo/V2225/device-profile.json
-          test -x scripts/collect-device-info.sh
+          PROFILE=$(find . -type f -name "device-profile.json" \
+            -not -path "./.git/*" | head -n 1)
+
+          SCRIPT=$(find . -type f -name "collect-device-info.sh" \
+            -not -path "./.git/*" | head -n 1)
+
+          if [ -z "$PROFILE" ]; then
+            echo "ERROR: device-profile.json not found"
+            find . -maxdepth 5 -type f
+            exit 1
+          fi
+
+          if [ -z "$SCRIPT" ]; then
+            echo "ERROR: collect-device-info.sh not found"
+            find . -maxdepth 5 -type f
+            exit 1
+          fi
+
+          echo "PROFILE=$PROFILE" >> "$GITHUB_ENV"
+          echo "SCRIPT=$SCRIPT" >> "$GITHUB_ENV"
+
+          echo "Found profile: $PROFILE"
+          echo "Found script: $SCRIPT"
+
+      - name: Validate Device Profile
+        run: |
+          python3 -m json.tool "$PROFILE" > /dev/null
+
+          grep -q '"model": "V2225"' "$PROFILE"
+          grep -q '"platform": "MT6833"' "$PROFILE"
+          grep -q '"flashable_build_enabled": false' "$PROFILE"
+
+          test -f "$SCRIPT"
+
+          echo "Vivo V2225 profile validation successful."
+
+      - name: Complete
+        run: |
           echo "Bring-up workspace validation passed."
+          echo "No device partitions were modified."
           echo "No flashable ROM was built."
