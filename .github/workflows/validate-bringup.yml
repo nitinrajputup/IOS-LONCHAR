@@ -1,0 +1,28 @@
+
+name: Validate V2225 Bring-up Workspace
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate device profile
+        run: |
+          python3 -m json.tool device/vivo/V2225/device-profile.json
+          grep -q '"model": "V2225"' device/vivo/V2225/device-profile.json
+          grep -q '"platform": "MT6833"' device/vivo/V2225/device-profile.json
+          grep -q '"flashable_build_enabled": false' device/vivo/V2225/device-profile.json
+          test -x scripts/collect-device-info.sh
+          echo "Bring-up workspace validation passed."
+          echo "No flashable ROM was built."
