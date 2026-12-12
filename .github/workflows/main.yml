@@ -30,23 +30,49 @@ jobs:
         with:
           packages: ''
 
-      - name: Install Android SDK Packages
+      - name: Install Android SDK
         run: |
           sdkmanager "platform-tools"
           sdkmanager "platforms;android-35"
           sdkmanager "build-tools;35.0.0"
+
+      - name: Extract Project ZIP
+        run: |
+          mkdir -p _build_source
+          for file in ./*.zip; do
+            if [ -f "$file" ]; then
+              unzip -oq "$file" -d _build_source
+            fi
+          done
+
+      - name: Find Android Project
+        run: |
+          if [ -f "settings.gradle.kts" ] || [ -f "settings.gradle" ]; then
+            ROOT="."
+          else
+            ROOT=$(find . -type f \( -name "settings.gradle.kts" -o -name "settings.gradle" \) \
+              -not -path "./.git/*" | head -n 1 | xargs -r dirname)
+          fi
+
+          if [ -z "$ROOT" ]; then
+            echo "ERROR: Gradle project not found. Upload the extracted project files or ZIP."
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$ROOT" >> "$GITHUB_ENV"
+          echo "Found project at: $ROOT"
 
       - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Build iPhone 18 APK
-        run: gradle assembleDebug
+      - name: Build APK
+        run: gradle -p "$PROJECT_DIR" assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: iPhone-18-OS-Vivo-Y56
-          path: app/build/outputs/apk/debug/*.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
