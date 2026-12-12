@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unzip project
-        run: unzip -q IosLauncher.zip
+        run: unzip -o -q IosLauncher.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
